@@ -2,20 +2,20 @@
 
 แพลตฟอร์ม AI Agent แบบรวมศูนย์ รองรับ Multi-provider chat gateway และ Agent orchestration แบบหลายขั้นตอน
 
-> สถานะ: Backend รุ่น 0.4.0 — มี Agent registry, endpoint สำหรับรัน Agent เดี่ยว และ workflow researcher → planner → writer โดยต้องตั้งค่า chat provider ก่อนใช้งาน
+> สถานะ: Backend รุ่น 0.5.0 — รองรับ OpenAI-compatible providers, Claude Messages API, Tavily Web Search และ workflow researcher → planner → writer
 
 ## เริ่มต้นใช้งาน
 
 ใช้ Python 3.10–3.13
 
-\`\`\`bash
+```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload
-\`\`\`
+```
 
 เปิดเอกสาร API ที่ http://127.0.0.1:8000/docs
 
@@ -33,40 +33,40 @@ uvicorn app.main:app --reload
 | POST | /v1/agents/run | สั่ง Agent เดี่ยวทำงาน |
 | POST | /v1/workflows/research-plan-write | รัน Research → Plan → Write |
 
-## ตัวอย่างสั่ง Agent
+## ตั้งค่า Claude API
 
-\`\`\`json
+ใส่คีย์ใน `backend/.env`:
+
+```env
+ANTHROPIC_API_KEY=your_claude_api_key
+ANTHROPIC_MODEL=claude-sonnet-5-5
+# Optional: required only for organization-scoped keys that can access multiple workspaces.
+ANTHROPIC_WORKSPACE_ID=
+AI_DEFAULT_PROVIDER=anthropic
+```
+
+Claude ใช้ Anthropic Messages API โดยตรง ไม่ใช่ OpenAI-compatible endpoint ระบบแปลงข้อความตอบกลับให้อยู่ในรูปแบบ Chat Completions เดิมแล้ว หลังแก้ไข `.env` ให้ restart backend
+
+เรียกใช้งานโดยส่ง `provider: "anthropic"` ไปที่ `POST /v1/chat/completions`, `POST /v1/agents/run` หรือ `POST /v1/workflows/research-plan-write` ตัวอย่าง:
+
+```json
 {
-  "agent_id": "researcher",
-  "task": "วิเคราะห์แนวทางสร้างเว็บ AI ภาษาไทย",
-  "context": "เน้นเริ่มต้นด้วยต้นทุนต่ำ",
-  "provider": "openai"
+  "provider": "anthropic",
+  "messages": [{"role": "user", "content": "สวัสดี Claude"}]
 }
-\`\`\`
-
-## ตัวอย่าง workflow หลาย Agent
-
-\`\`\`json
-{
-  "task": "วางแผนสร้างแพลตฟอร์ม AI Agent ภาษาไทย",
-  "context": "ต้องรองรับผู้ใช้หลายคนและมีระบบจัดการ API",
-  "provider": "openai"
-}
-\`\`\`
-
-workflow จะส่งผลลัพธ์จาก Research Agent ไปให้ Planning Agent และส่งต่อให้ Writing Agent ตามลำดับ ทั้งหมดใช้ provider ที่เลือก
+```
 
 ## Multi-provider configuration
 
-กำหนด AI_PROVIDERS_JSON เป็น JSON object โดยแต่ละ provider มี base_url, api_key และ model ต้องรองรับ OpenAI-compatible /chat/completions ตัวอย่างดูใน .env.example
+กำหนด AI_PROVIDERS_JSON เป็น JSON object โดยแต่ละ provider มี base_url, api_key และ model และต้องรองรับ OpenAI-compatible /chat/completions ดูตัวอย่างใน .env.example
 
 ## Tavily Web Search
 
-ตั้งค่า `TAVILY_API_KEY` ใน `backend/.env` แล้วเรียก `POST /v1/search` ด้วย `{ "query": "หัวข้อที่ต้องการค้น", "max_results": 5 }` ได้ Research Agent จะค้นเว็บให้อัตโนมัติเมื่อมี Tavily key ตั้งค่าไว้ หากไม่มี key จะทำงานจาก context ที่ได้รับและไม่กล่าวอ้างว่าค้นเว็บแล้ว
+ตั้งค่า `TAVILY_API_KEY` ใน `backend/.env` แล้วเรียก `POST /v1/search` ด้วย `{ "query": "หัวข้อที่ต้องการค้น", "max_results": 5 }` ได้ Research Agent จะค้นเว็บให้อัตโนมัติเมื่อมี Tavily key
 
 ## สถานะ integrations
 
-Tavily มี adapter สำหรับ Web Search แล้ว โดย Research Agent จะค้นเว็บอัตโนมัติเมื่อกำหนด TAVILY_API_KEY ส่วน Serper, Brave Search, Exa, Anthropic, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail ยังเป็นช่องเตรียม credentials ที่ต้องพัฒนา adapter แยกก่อนใช้งาน
+Claude และ Tavily มี adapter พร้อมใช้งานเมื่อกำหนด API key ส่วน Serper, Brave Search, Exa, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail ยังต้องพัฒนา adapter แยกก่อนใช้งาน
 
 ## ข้อจำกัดและความปลอดภัย
 
