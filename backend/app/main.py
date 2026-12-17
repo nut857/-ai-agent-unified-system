@@ -46,7 +46,7 @@ async def list_providers():
     ]
     integrations = [
         {"id": integration_id, "key_configured": bool(api_key),
-         "status": "credentials_ready_adapter_required" if api_key else "needs_credentials"}
+         "status": ("adapter_ready" if integration_id == "tavily" else "credentials_ready_adapter_required") if api_key else "needs_credentials"}
         for integration_id, api_key in sorted(settings.integration_keys.items())
     ]
     return {"chat_providers": chat_providers, "integrations": integrations, "default_provider": settings.default_provider}
