@@ -9,6 +9,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    provider: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,40}$")
     model: str | None = None
     messages: list[ChatMessage] = Field(min_length=1)
     temperature: float | None = Field(default=0.7, ge=0, le=2)
