@@ -60,12 +60,17 @@ class Settings:
         "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
     )
     providers: dict[str, Provider] = _load_providers()
-    default_provider: str = os.getenv("AI_DEFAULT_PROVIDER", "").strip().lower() or (
-        "default" if "default" in providers else next(iter(providers), "")
-    )
     anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "").strip()
     anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5").strip()
     anthropic_workspace_id: str = os.getenv("ANTHROPIC_WORKSPACE_ID", "").strip()
+    _requested_default: str = os.getenv("AI_DEFAULT_PROVIDER", "").strip().lower()
+    default_provider: str = (
+        _requested_default if _requested_default == "anthropic" and anthropic_api_key
+        else _requested_default if _requested_default in providers
+        else "default" if "default" in providers
+        else "anthropic" if anthropic_api_key
+        else next(iter(providers), "")
+    )
     integration_keys: dict[str, str] = {
         "tavily": os.getenv("TAVILY_API_KEY", ""),
         "serper": os.getenv("SERPER_API_KEY", ""),
