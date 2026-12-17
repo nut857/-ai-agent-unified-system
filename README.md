@@ -1,29 +1,26 @@
 # AI Agent Unified System
 
-แพลตฟอร์ม AI Agent แบบรวมศูนย์ รองรับการเชื่อมต่อโมเดล AI, การค้นหาข้อมูล, workflow และเครื่องมือของ Agent ผ่าน API กลาง
+แพลตฟอร์ม AI Agent แบบรวมศูนย์ เชื่อมต่อผู้ให้บริการ AI ผ่าน API กลาง และเตรียมต่อยอดสู่ Agent workflows, Skills และ Knowledge Graph
 
-> สถานะ: เริ่มต้นโครงสร้างโปรเจกต์ (ไม่ใช่ระบบ production พร้อมใช้งาน)
+> สถานะ: Backend gateway รุ่นเริ่มต้น (0.2.0) ยังไม่ใช่ระบบ production พร้อมใช้งาน
 
-## เป้าหมาย
-
-- **OmniRoute** — วางชั้น routing สำหรับเลือกผู้ให้บริการ/โมเดล AI ผ่าน adapter
-- **CrewAI** — จัดการ workflow และทีม AI agents
-- **Graphify** — เตรียมชั้นเชื่อมโยงข้อมูลและความสัมพันธ์เป็นกราฟ
-- **Agent Skills** — จัดการความสามารถของ Agent แบบโมดูลาร์
-- **Ponytail** — ยังต้องระบุ repository หรือเอกสารของเครื่องมือที่ต้องการ เพื่อทำ adapter ให้ตรงกับของจริง
-
-## โครงสร้างปัจจุบัน
+## โครงสร้าง
 
 ```text
 .
+├── .gitignore
 ├── README.md
 └── backend/
+    ├── .env.example
     ├── requirements.txt
     └── app/
-        └── main.py
+        ├── __init__.py
+        ├── config.py
+        ├── main.py
+        └── schemas.py
 ```
 
-## เริ่มต้น Backend
+## เริ่มต้นใช้งาน
 
 ต้องใช้ Python 3.10–3.13
 
@@ -32,32 +29,62 @@ cd backend
 python -m venv .venv
 # macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# Windows PowerShell
+# .venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
+```
+
+คัดลอก `.env.example` เป็น `.env` แล้วใส่ API key ของผู้ให้บริการที่คุณมีสิทธิ์ใช้ จากนั้นเริ่มเซิร์ฟเวอร์:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-เปิด API docs ที่ http://127.0.0.1:8000/docs และตรวจสถานะที่ http://127.0.0.1:8000/health
+เปิดเอกสาร API ที่ http://127.0.0.1:8000/docs
 
-## API เริ่มต้น
+## API
 
-- `GET /health` — ตรวจสอบว่า backend ทำงาน
-- `GET /` — ข้อมูลบริการ
+| Method | Endpoint | คำอธิบาย |
+|---|---|---|
+| GET | `/` | ข้อมูลบริการ |
+| GET | `/health` | ตรวจสอบสถานะ |
+| GET | `/v1/models` | ดูโมเดลที่ตั้งค่าไว้ |
+| POST | `/v1/chat/completions` | ส่งข้อความไปยัง AI provider |
 
-## ตัวแปรแวดล้อม
+ตัวอย่างคำขอ:
 
-สร้างไฟล์ `.env` ในโฟลเดอร์ `backend` เมื่อเริ่มเพิ่ม API keys จริง ห้าม commit secrets ลง GitHub
+```json
+{
+  "model": "gpt-4o-mini",
+  "messages": [
+    {"role": "user", "content": "สวัสดี"}
+  ],
+  "temperature": 0.7
+}
+```
 
-## แผนพัฒนา
+API ใช้รูปแบบ OpenAI Chat Completions แบบไม่ stream และส่งต่อไปยัง `AI_BASE_URL/chat/completions` พร้อม Bearer token จาก environment เท่านั้น
 
-1. Backend API และการตั้งค่า environment
-2. ระบบเลือกโมเดล/ผู้ให้บริการผ่าน OmniRoute adapter
-3. เชื่อม CrewAI สำหรับ agent workflows
-4. เพิ่ม Agent Skills registry และ execution sandbox
-5. เพิ่ม Graphify adapter และ knowledge graph
-6. Frontend ภาษาไทย, authentication, database และ dashboard
-7. ทดสอบ integration, security และ deployment
+## การตั้งค่า
 
-## ข้อควรทราบ
+- `AI_BASE_URL`: Base URL ของ OpenAI-compatible API เช่น `https://api.openai.com/v1`
+- `AI_API_KEY`: API key (เก็บใน secret/environment ของระบบ deploy เท่านั้น)
+- `AI_DEFAULT_MODEL`: โมเดลเริ่มต้น
+- `AI_TIMEOUT_SECONDS`: timeout ของ upstream
+- `CORS_ORIGINS`: รายชื่อ origin ของ frontend คั่นด้วย comma
 
-ชื่อเครื่องมือเพียงอย่างเดียวไม่เพียงพอที่จะยืนยัน API หรือวิธีติดตั้งของ Ponytail, OmniRoute และ Graphify แต่ละตัว ต้องตรวจสอบ repository/เอกสารต้นทางก่อนเชื่อมต่อจริง และต้องใช้ API keys ของผู้ให้บริการที่ผู้ใช้มีสิทธิ์ใช้งาน
+ห้าม commit ไฟล์ `.env` หรือเปิดเผย API keys ใน frontend, log หรือ GitHub
+
+## แผนเชื่อมต่อระบบ
+
+1. AI Gateway — มีโครงเริ่มต้นแล้ว รองรับ provider ที่เข้ากันได้กับ OpenAI API
+2. OmniRoute — ตรวจสอบ endpoint และรูปแบบ config ของ repository ต้นทางก่อนทำ adapter
+3. CrewAI — เพิ่ม orchestration service และ flow หลัง gateway ผ่านการทดสอบ
+4. Agent Skills — registry, permission และ execution sandbox
+5. Graphify — adapter สำหรับ knowledge graph หลังยืนยัน repository/API
+6. Ponytail — ต้องยืนยันว่าเป็นโปรเจกต์ใดและมี repository/เอกสารใด
+7. Frontend ภาษาไทย, authentication, database, rate limits และ deployment
+
+## ข้อจำกัดด้านความปลอดภัย
+
+เวอร์ชันนี้ยังไม่มี authentication, per-user quotas, rate limiting, audit logging หรือ streaming จึงควรใช้เฉพาะ local development จนกว่าจะเพิ่มมาตรการเหล่านี้ก่อนเปิดสาธารณะ
