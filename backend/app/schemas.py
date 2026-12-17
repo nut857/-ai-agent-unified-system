@@ -45,3 +45,8 @@ class WorkflowRunRequest(BaseModel):
     task: str = Field(min_length=1, max_length=20000)
     context: str = Field(default="", max_length=30000)
     provider: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,40}$")
+
+
+class WebSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    max_results: int = Field(default=5, ge=1, le=10)
