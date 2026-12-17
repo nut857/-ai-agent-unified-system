@@ -5,9 +5,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.schemas import ChatRequest, ChatResponse, AgentRunRequest, WorkflowRunRequest
+from app.schemas import ChatRequest, ChatResponse, AgentRunRequest, WorkflowRunRequest, WebSearchRequest
 from app.agents import public_agent_list
 from app.agent_runtime import run_agent
+from app.web_search import search_web
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -55,6 +56,12 @@ async def list_providers():
 async def list_models():
     models = [{"id": p.model, "object": "model", "provider": pid} for pid, p in sorted(settings.providers.items())]
     return {"data": models, "default_provider": settings.default_provider}
+
+
+@app.post("/v1/search")
+async def web_search(request: WebSearchRequest):
+    """Search the web with the configured Tavily API key."""
+    return await search_web(request.query, request.max_results)
 
 
 @app.get("/v1/agents")
