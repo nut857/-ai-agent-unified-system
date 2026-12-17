@@ -1,12 +1,14 @@
-from dotenv import load_dotenv
-
-# Load backend/.env before reading any environment variables.
-load_dotenv()
-
 import json
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Always load backend/.env, regardless of the directory used to start Uvicorn.
+_ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(dotenv_path=_ENV_FILE, override=False)
 
 
 def _csv_env(name: str, default: str) -> list[str]:
@@ -58,7 +60,9 @@ class Settings:
         "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
     )
     providers: dict[str, Provider] = _load_providers()
-    default_provider: str = os.getenv("AI_DEFAULT_PROVIDER", "").strip().lower() or (\n        "default" if "default" in providers else next(iter(providers), "")\n    )
+    default_provider: str = os.getenv("AI_DEFAULT_PROVIDER", "").strip().lower() or (
+        "default" if "default" in providers else next(iter(providers), "")
+    )
     # These keys are readiness indicators only; dedicated adapters are still required.
     integration_keys: dict[str, str] = {
         "tavily": os.getenv("TAVILY_API_KEY", ""),
