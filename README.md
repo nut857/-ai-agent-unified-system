@@ -27,7 +27,7 @@ uvicorn app.main:app --reload
 | GET | /health | สถานะ backend |
 | GET | /v1/providers | สถานะ provider และ integrations |
 | GET | /v1/models | รายชื่อโมเดลที่ตั้งค่า |
-| POST | /v1/chat/completions | ส่งข้อความไปยังโมเดล |
+| POST | /v1/chat/completions | ส่งข้อความไปยังโมเดล |\n| POST | /v1/search | ค้นเว็บด้วย Tavily |
 | GET | /v1/agents | รายชื่อ Agent |
 | POST | /v1/agents/run | สั่ง Agent เดี่ยวทำงาน |
 | POST | /v1/workflows/research-plan-write | รัน Research → Plan → Write |
@@ -59,7 +59,7 @@ workflow จะส่งผลลัพธ์จาก Research Agent ไปใ�
 
 กำหนด AI_PROVIDERS_JSON เป็น JSON object โดยแต่ละ provider มี base_url, api_key และ model ต้องรองรับ OpenAI-compatible /chat/completions ตัวอย่างดูใน .env.example
 
-## สถานะ integrations
+## Tavily Web Search\n\nตั้งค่า `TAVILY_API_KEY` ใน `backend/.env` แล้วเรียก `POST /v1/search` ด้วย `{ "query": "หัวข้อที่ต้องการค้น", "max_results": 5 }` ได้ Research Agent จะค้นเว็บให้อัตโนมัติเมื่อมี Tavily key ตั้งค่าไว้ หากไม่มี key จะทำงานจาก context ที่ได้รับและไม่กล่าวอ้างว่าค้นเว็บแล้ว\n\n## สถานะ integrations
 
 ตัวแปรสำหรับ Tavily, Serper, Brave Search, Exa, Anthropic, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail เป็นช่องเตรียม credentials เท่านั้น ยังไม่ถือว่า adapter เชื่อมต่อเสร็จ ต้องพัฒนาตามเอกสารทางการและทดสอบจริงก่อนใช้งาน
 
