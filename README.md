@@ -1,104 +1,72 @@
 # AI Agent Unified System
 
-แพลตฟอร์ม AI Agent แบบรวมศูนย์ มี Multi-provider gateway สำหรับ API แชตที่รองรับ OpenAI-compatible protocol และทะเบียนตรวจสอบความพร้อมของ API integrations
+แพลตฟอร์ม AI Agent แบบรวมศูนย์ รองรับ Multi-provider chat gateway และ Agent orchestration แบบหลายขั้นตอน
 
-> สถานะ: Backend gateway รุ่น 0.3.0 — รองรับหลาย chat providers ผ่าน config กลาง แต่ยังไม่ใช่ระบบ production และ integration keys บางรายการเป็นเพียงช่องเตรียม credentials ที่ต้องพัฒนา adapter เพิ่ม
-
-## โครงสร้าง
-
-```text
-.
-├── .gitignore
-├── README.md
-└── backend/
-    ├── .env.example
-    ├── requirements.txt
-    └── app/
-        ├── __init__.py
-        ├── config.py
-        ├── main.py
-        └── schemas.py
-```
+> สถานะ: Backend รุ่น 0.4.0 — มี Agent registry, endpoint สำหรับรัน Agent เดี่ยว และ workflow researcher → planner → writer โดยต้องตั้งค่า chat provider ก่อนใช้งาน
 
 ## เริ่มต้นใช้งาน
 
-ต้องใช้ Python 3.10–3.13
+ใช้ Python 3.10–3.13
 
-```bash
+\`\`\`bash
 cd backend
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload
-```
+\`\`\`
 
-เปิด API docs ที่ http://127.0.0.1:8000/docs
+เปิดเอกสาร API ที่ http://127.0.0.1:8000/docs
 
 ## API
 
 | Method | Endpoint | คำอธิบาย |
 |---|---|---|
-| GET | `/` | ข้อมูลบริการ |
-| GET | `/health` | สถานะ backend |
-| GET | `/v1/providers` | สถานะ provider และ integrations โดยไม่เปิดเผย secrets |
-| GET | `/v1/models` | โมเดลของ chat providers ที่ตั้งค่าไว้ |
-| POST | `/v1/chat/completions` | ส่งข้อความไปยัง provider ที่เลือก |
+| GET | / | ข้อมูลบริการ |
+| GET | /health | สถานะ backend |
+| GET | /v1/providers | สถานะ provider และ integrations |
+| GET | /v1/models | รายชื่อโมเดลที่ตั้งค่า |
+| POST | /v1/chat/completions | ส่งข้อความไปยังโมเดล |
+| GET | /v1/agents | รายชื่อ Agent |
+| POST | /v1/agents/run | สั่ง Agent เดี่ยวทำงาน |
+| POST | /v1/workflows/research-plan-write | รัน Research → Plan → Write |
 
-ตัวอย่างเรียก provider:
+## ตัวอย่างสั่ง Agent
 
-```json
+\`\`\`json
 {
-  "provider": "openrouter",
-  "model": "YOUR_MODEL_ID",
-  "messages": [{"role": "user", "content": "สวัสดี"}],
-  "temperature": 0.7
+  "agent_id": "researcher",
+  "task": "วิเคราะห์แนวทางสร้างเว็บ AI ภาษาไทย",
+  "context": "เน้นเริ่มต้นด้วยต้นทุนต่ำ",
+  "provider": "openai"
 }
-```
+\`\`\`
 
-## ตั้งค่า Chat APIs หลายค่าย
+## ตัวอย่าง workflow หลาย Agent
 
-ใช้ environment variable `AI_PROVIDERS_JSON` เป็น JSON object โดยแต่ละ provider ต้องมี `base_url`, `api_key`, `model` และต้องรองรับ OpenAI-compatible `/chat/completions` เช่น OpenAI, OpenRouter, Groq, Together หรือ endpoint compatible อื่น ๆ
-
-ตัวอย่าง:
-
-```json
+\`\`\`json
 {
-  "openai": {
-    "base_url": "https://api.openai.com/v1",
-    "api_key": "YOUR_OPENAI_KEY",
-    "model": "gpt-4o-mini"
-  },
-  "openrouter": {
-    "base_url": "https://openrouter.ai/api/v1",
-    "api_key": "YOUR_OPENROUTER_KEY",
-    "model": "YOUR_OPENROUTER_MODEL"
-  }
+  "task": "วางแผนสร้างแพลตฟอร์ม AI Agent ภาษาไทย",
+  "context": "ต้องรองรับผู้ใช้หลายคนและมีระบบจัดการ API",
+  "provider": "openai"
 }
-```
+\`\`\`
 
-ตั้ง `AI_DEFAULT_PROVIDER=openai` เพื่อเลือก provider เริ่มต้น หรือส่ง `provider` ในแต่ละ request หากใช้ provider เดียว สามารถใช้ `AI_BASE_URL`, `AI_API_KEY`, `AI_DEFAULT_MODEL` แบบเดิมได้
+workflow จะส่งผลลัพธ์จาก Research Agent ไปให้ Planning Agent และส่งต่อให้ Writing Agent ตามลำดับ ทั้งหมดใช้ provider ที่เลือก
 
-## API integrations ที่เตรียมช่อง credentials
+## Multi-provider configuration
 
-`/v1/providers` แสดงว่ามีการตั้ง key แล้วหรือยัง สำหรับ Tavily, Serper, Brave Search, Exa, Anthropic, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail
+กำหนด AI_PROVIDERS_JSON เป็น JSON object โดยแต่ละ provider มี base_url, api_key และ model ต้องรองรับ OpenAI-compatible /chat/completions ตัวอย่างดูใน .env.example
 
-**ข้อสำคัญ:** ช่อง credentials เหล่านี้ยังไม่ใช่ adapter ที่ทำงานได้ การเชื่อมจริงต้องพัฒนาและทดสอบตาม API/SDK ของแต่ละบริการ โดยเฉพาะ Graphify และ Ponytail ต้องยืนยัน repository และเอกสารต้นทางก่อน ห้ามนำ key ไปใส่ใน frontend หรือ commit ลง GitHub
+## สถานะ integrations
 
-## ความปลอดภัยและข้อจำกัด
+ตัวแปรสำหรับ Tavily, Serper, Brave Search, Exa, Anthropic, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail เป็นช่องเตรียม credentials เท่านั้น ยังไม่ถือว่า adapter เชื่อมต่อเสร็จ ต้องพัฒนาตามเอกสารทางการและทดสอบจริงก่อนใช้งาน
 
-- เก็บ API keys ใน environment/secrets ของ hosting เท่านั้น
-- ห้ามส่ง secrets กลับจาก endpoint หรือเขียนลง log
-- gateway รุ่นนี้รองรับ chat แบบไม่ stream เฉพาะ OpenAI-compatible protocol
-- ยังไม่มี authentication, user quotas, rate limiting, audit logging หรือ sandbox สำหรับ skills
-- อย่าเปิด public production จนกว่าจะเพิ่มมาตรการเหล่านี้และทดสอบ integrations จริง
+## ข้อจำกัดและความปลอดภัย
 
-## Roadmap
-
-1. เพิ่ม provider adapters สำหรับ API ที่ไม่ใช่ OpenAI-compatible
-2. เชื่อม search APIs และแปลงผลเป็น unified tool interface
-3. เพิ่ม CrewAI orchestration และ Agent Skills แบบ allowlist/sandbox
-4. เพิ่ม Graphify knowledge graph adapter หลังยืนยัน upstream project
-5. เพิ่ม frontend ภาษาไทย, authentication, database, quotas และ deployment
+- ห้าม commit secrets ลง GitHub หรือส่ง API keys ไป frontend
+- Agent ปัจจุบันเป็น prompt-based agents ที่ทำงานผ่าน chat provider ไม่ได้รันโค้ดหรือเรียก tools ภายนอกเอง
+- workflow ทำงานเรียงลำดับและใช้ผลลัพธ์ก่อนหน้าเป็น context
+- ยังไม่มี authentication, rate limiting, user quotas, persistence, background jobs หรือ sandbox
+- ต้องเพิ่มมาตรการเหล่านี้ก่อนเปิดให้บุคคลทั่วไปใช้งาน
