@@ -9,6 +9,7 @@ from app.schemas import ChatRequest, ChatResponse, AgentRunRequest, WorkflowRunR
 from app.agents import public_agent_list
 from app.agent_runtime import run_agent
 from app.web_search import search_web
+from app.anthropic_adapter import anthropic_chat_completion
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="AI Agent Unified System",
     description="Multi-provider gateway and agent orchestration API.",
-    version="0.4.0",
+    version="0.5.0",
 )
 
 app.add_middleware(
@@ -35,7 +36,7 @@ async def root():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "version": app.version, "configured_chat_providers": len(settings.providers)}
+    return {"status": "ok", "version": app.version, "configured_chat_providers": len(settings.providers) + int(bool(settings.anthropic_api_key))}
 
 
 @app.get("/v1/providers")
@@ -44,9 +45,14 @@ async def list_providers():
         {"id": provider_id, "model": provider.model, "configured": True, "protocol": "openai-compatible"}
         for provider_id, provider in sorted(settings.providers.items())
     ]
+    if settings.anthropic_api_key:
+        chat_providers.append({
+            "id": "anthropic", "model": settings.anthropic_model,
+            "configured": True, "protocol": "anthropic-messages"
+        })
     integrations = [
         {"id": integration_id, "key_configured": bool(api_key),
-         "status": ("adapter_ready" if integration_id == "tavily" else "credentials_ready_adapter_required") if api_key else "needs_credentials"}
+         "status": ("adapter_ready" if integration_id in ("tavily", "anthropic") else "credentials_ready_adapter_required") if api_key else "needs_credentials"}
         for integration_id, api_key in sorted(settings.integration_keys.items())
     ]
     return {"chat_providers": chat_providers, "integrations": integrations, "default_provider": settings.default_provider}
@@ -55,6 +61,8 @@ async def list_providers():
 @app.get("/v1/models")
 async def list_models():
     models = [{"id": p.model, "object": "model", "provider": pid} for pid, p in sorted(settings.providers.items())]
+    if settings.anthropic_api_key:
+        models.append({"id": settings.anthropic_model, "object": "model", "provider": "anthropic"})
     return {"data": models, "default_provider": settings.default_provider}
 
 
@@ -89,9 +97,16 @@ async def research_plan_write(request: WorkflowRunRequest):
 @app.post("/v1/chat/completions", response_model=ChatResponse)
 async def chat_completions(request: ChatRequest):
     provider_id = (request.provider or settings.default_provider).lower()
+    if provider_id == "anthropic":
+        data = await anthropic_chat_completion(
+            [message.model_dump() for message in request.messages],
+            model=request.model,
+        )
+        return ChatResponse.model_validate(data)
+
     provider = settings.providers.get(provider_id)
     if provider is None:
-        detail = "No chat provider configured. Set AI_PROVIDERS_JSON or AI_BASE_URL and AI_API_KEY." if not settings.providers else f"Unknown or unconfigured provider: {provider_id}."
+        detail = "No chat provider configured. Set AI_PROVIDERS_JSON or AI_BASE_URL and AI_API_KEY." if not settings.providers and not settings.anthropic_api_key else f"Unknown or unconfigured provider: {provider_id}."
         raise HTTPException(status_code=503, detail=detail)
 
     payload = {
