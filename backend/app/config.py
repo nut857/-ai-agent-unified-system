@@ -53,7 +53,7 @@ class Settings:
         "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
     )
     providers: dict[str, Provider] = _load_providers()
-    default_provider: str = os.getenv("AI_DEFAULT_PROVIDER", "default").strip().lower()
+    default_provider: str = os.getenv("AI_DEFAULT_PROVIDER", "").strip().lower() or (\n        "default" if "default" in providers else next(iter(providers), "")\n    )
     # These keys are readiness indicators only; dedicated adapters are still required.
     integration_keys: dict[str, str] = {
         "tavily": os.getenv("TAVILY_API_KEY", ""),
