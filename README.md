@@ -66,7 +66,7 @@ workflow จะส่งผลลัพธ์จาก Research Agent ไปใ�
 
 ## สถานะ integrations
 
-ตัวแปรสำหรับ Tavily, Serper, Brave Search, Exa, Anthropic, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail เป็นช่องเตรียม credentials เท่านั้น ยังไม่ถือว่า adapter เชื่อมต่อเสร็จ ต้องพัฒนาตามเอกสารทางการและทดสอบจริงก่อนใช้งาน
+Tavily มี adapter สำหรับ Web Search แล้ว โดย Research Agent จะค้นเว็บอัตโนมัติเมื่อกำหนด TAVILY_API_KEY ส่วน Serper, Brave Search, Exa, Anthropic, Gemini, CrewAI, OmniRoute, Graphify และ Ponytail ยังเป็นช่องเตรียม credentials ที่ต้องพัฒนา adapter แยกก่อนใช้งาน
 
 ## ข้อจำกัดและความปลอดภัย
 
