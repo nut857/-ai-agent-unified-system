@@ -32,3 +32,16 @@ class ChatResponse(BaseModel):
     created: int
     model: str
     choices: list[ChatChoice]
+
+
+class AgentRunRequest(BaseModel):
+    agent_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,40}$")
+    task: str = Field(min_length=1, max_length=20000)
+    context: str = Field(default="", max_length=30000)
+    provider: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,40}$")
+
+
+class WorkflowRunRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=20000)
+    context: str = Field(default="", max_length=30000)
+    provider: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,40}$")
