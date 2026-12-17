@@ -1,3 +1,8 @@
+from dotenv import load_dotenv
+
+# Load backend/.env before reading any environment variables.
+load_dotenv()
+
 import json
 import os
 import re
