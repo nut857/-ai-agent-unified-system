@@ -63,13 +63,15 @@ class Settings:
     default_provider: str = os.getenv("AI_DEFAULT_PROVIDER", "").strip().lower() or (
         "default" if "default" in providers else next(iter(providers), "")
     )
-    # These keys are readiness indicators only; dedicated adapters are still required.
+    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "").strip()
+    anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5").strip()
+    anthropic_workspace_id: str = os.getenv("ANTHROPIC_WORKSPACE_ID", "").strip()
     integration_keys: dict[str, str] = {
         "tavily": os.getenv("TAVILY_API_KEY", ""),
         "serper": os.getenv("SERPER_API_KEY", ""),
         "brave_search": os.getenv("BRAVE_SEARCH_API_KEY", ""),
         "exa": os.getenv("EXA_API_KEY", ""),
-        "anthropic": os.getenv("ANTHROPIC_API_KEY", ""),
+        "anthropic": anthropic_api_key,
         "google_gemini": os.getenv("GEMINI_API_KEY", ""),
         "crewai": os.getenv("CREWAI_API_KEY", ""),
         "omniroute": os.getenv("OMNIROUTE_API_KEY", ""),
